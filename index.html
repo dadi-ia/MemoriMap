@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>MemoriMap</title>
+  <meta name="description" content="MemoriMap – your personal AI memory assistant.">
+  <meta name="theme-color" content="#7c5cd6">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 0. Loading -->
+  <section id="screen-loading" class="screen center">
+    <div class="logo-blob">🧠</div>
+    <div class="spinner" aria-label="Loading"></div>
+  </section>
+
+  <!-- 1. Welcome / Onboarding -->
+  <section id="screen-onboarding" class="screen" hidden>
+    <div class="ob-slides" id="obSlides">
+      <div class="ob-slide active">
+        <div class="ob-art">🧠</div>
+        <h1>Welcome to MemoriMap</h1>
+        <p>Your personal memory assistant. Save the people, places and moments that matter to you.</p>
+      </div>
+      <div class="ob-slide">
+        <div class="ob-art">🗺️</div>
+        <h1>See your life on a map</h1>
+        <p>Browse memories on a timeline and a map, and discover how they connect through people, places and dates.</p>
+      </div>
+      <div class="ob-slide">
+        <div class="ob-art">✨</div>
+        <h1>Ask your memories</h1>
+        <p>Ask questions in plain language. The assistant only answers from what <b>you</b> saved — it never invents anything.</p>
+      </div>
+    </div>
+    <div class="ob-dots" id="obDots"><i class="on"></i><i></i><i></i></div>
+    <div class="ob-actions">
+      <button class="btn primary big" id="obNext">Next</button>
+      <button class="btn ghost" id="obSkip">Skip</button>
+    </div>
+  </section>
+
+  <!-- 2. Sign up / Login -->
+  <section id="screen-auth" class="screen" hidden>
+    <div class="auth-card">
+      <div class="logo-blob small">🧠</div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="muted" id="authSub">Log in to see your memories.</p>
+
+      <div class="segmented" role="tablist">
+        <button type="button" class="seg active" data-auth="login" role="tab">Log in</button>
+        <button type="button" class="seg" data-auth="signup" role="tab">Sign up</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <label class="field" id="nameField" hidden>
+          <span>Your name</span>
+          <input type="text" id="authName" autocomplete="name" placeholder="e.g. Amira">
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="authEmail" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="authPass" autocomplete="current-password" placeholder="At least 8 characters" required>
+        </label>
+        <p class="form-error" id="authError" role="alert" hidden></p>
+        <button class="btn primary big" id="authSubmit" type="submit">Log in</button>
+      </form>
+
+      <p class="note">🔒 <b>Stage 1 – private mode:</b> your account and memories are stored only on this device. Cloud accounts that sync between devices come in Stage 2.</p>
+    </div>
+  </section>
+
+  <!-- Main app -->
+  <div id="screen-main" hidden>
+    <header class="topbar">
+      <h2 id="topTitle">Home</h2>
+      <button class="icon-btn" data-go="settings" aria-label="Settings">⚙️</button>
+    </header>
+
+    <main id="views">
+
+      <!-- 3. Home -->
+      <section class="view" id="view-home" hidden>
+        <div class="hello">
+          <p class="muted" id="homeDate"></p>
+          <h1 id="homeHello">Hello 👋</h1>
+        </div>
+        <div class="stats" id="homeStats"></div>
+        <div id="installBanner" class="banner" hidden>
+          <div><b>Install MemoriMap</b><br><span class="muted">Add it to your home screen to use it like an app.</span></div>
+          <button class="btn primary" id="installBtn">Install</button>
+        </div>
+        <h3 class="sec">Smart Recall</h3>
+        <div id="homeRecall"></div>
+        <h3 class="sec">Connections <span class="badge">auto</span></h3>
+        <div id="homeConnections"></div>
+        <div class="sec-row"><h3 class="sec">Recent memories</h3><button class="link" data-go="memories">See all</button></div>
+        <div id="homeRecent" class="cards"></div>
+      </section>
+
+      <!-- 5. My Memories -->
+      <section class="view" id="view-memories" hidden>
+        <div class="segmented top">
+          <button type="button" class="seg active" data-go="memories">List</button>
+          <button type="button" class="seg" data-go="timeline">Timeline</button>
+        </div>
+        <input type="search" id="memSearch" class="search" placeholder="🔍  Search your memories" aria-label="Search memories">
+        <div class="chips scroll" id="memFilters"></div>
+        <div id="memList" class="cards"></div>
+      </section>
+
+      <!-- 6. Timeline -->
+      <section class="view" id="view-timeline" hidden>
+        <div class="segmented top">
+          <button type="button" class="seg" data-go="memories">List</button>
+          <button type="button" class="seg active" data-go="timeline">Timeline</button>
+        </div>
+        <div id="timelineBox" class="timeline"></div>
+      </section>
+
+      <!-- 4. Add Memory -->
+      <section class="view" id="view-add" hidden>
+        <form id="memForm" novalidate>
+          <input type="hidden" id="mfId">
+          <input type="hidden" id="mfLat">
+          <input type="hidden" id="mfLng">
+
+          <label class="field"><span>Title *</span>
+            <input type="text" id="mfTitle" maxlength="120" placeholder="e.g. Met Sarah at the library" required></label>
+
+          <label class="field"><span>Description</span>
+            <textarea id="mfDesc" rows="5" maxlength="4000" placeholder="What happened? Who was there? What do you want to remember?"></textarea></label>
+
+          <div class="row2">
+            <label class="field"><span>Date *</span><input type="date" id="mfDate" required></label>
+            <label class="field"><span>Category</span><select id="mfCat"></select></label>
+          </div>
+
+          <label class="field"><span>People involved <em>(comma separated)</em></span>
+            <input type="text" id="mfPeople" placeholder="Sarah, Karim"></label>
+
+          <label class="field"><span>Tags <em>(comma separated)</em></span>
+            <input type="text" id="mfTags" placeholder="university, friends"></label>
+
+          <div class="card-box">
+            <div class="box-head"><b>📍 Location</b> <span class="badge soft">optional</span></div>
+            <input type="text" id="mfPlace" placeholder="Place name (e.g. City Library, Sousse)" aria-label="Place name">
+            <div class="btn-row">
+              <button type="button" class="btn small" id="btnGeo">Use my location</button>
+              <button type="button" class="btn small" id="btnFind">Find on map</button>
+              <button type="button" class="btn small ghost" id="btnClearLoc">Clear</button>
+            </div>
+            <p class="hint" id="geoStatus">No coordinates saved. You can leave this empty.</p>
+            <p class="hint">“Find on map” sends the place name to OpenStreetMap. “Use my location” asks your browser for permission first.</p>
+          </div>
+
+          <div class="card-box">
+            <div class="box-head"><b>🖼️ Photo</b> <span class="badge soft">optional</span></div>
+            <input type="file" id="mfPhoto" accept="image/*" hidden>
+            <div id="photoPreview" class="photo-preview" hidden>
+              <img id="photoImg" alt="Selected photo preview">
+              <button type="button" class="btn small ghost" id="btnPhotoRemove">Remove</button>
+            </div>
+            <button type="button" class="btn small" id="btnPhotoPick">Choose a photo</button>
+          </div>
+
+          <div class="card-box ai-box">
+            <div class="box-head"><b>✨ Smart suggestions</b> <span class="badge soft">on-device</span></div>
+            <p class="hint">Suggests tags, a category, people and a place from your description. Always review before saving.</p>
+            <button type="button" class="btn small" id="btnSuggest">Suggest tags &amp; category</button>
+          </div>
+
+          <p class="form-error" id="mfError" role="alert" hidden></p>
+          <div class="btn-row sticky">
+            <button type="button" class="btn ghost" id="mfCancel">Cancel</button>
+            <button type="submit" class="btn primary big" id="mfSave">Save memory</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 7. Memory Map -->
+      <section class="view" id="view-map" hidden>
+        <div id="mapNote" class="hint"></div>
+        <div id="map" class="map" aria-label="Map of your memories"></div>
+        <div id="mapMsg" class="empty" hidden></div>
+      </section>
+
+      <!-- 8. AI Assistant -->
+      <section class="view" id="view-assistant" hidden>
+        <div class="banner soft">
+          <div><b>Ask My Memory</b><br><span class="muted">Answers come <u>only</u> from memories you saved. Stage 1 uses a built-in search; the full AI model arrives in Stage 2.</span></div>
+        </div>
+        <div id="chat" class="chat" aria-live="polite"></div>
+        <div class="chips scroll" id="askChips">
+          <button class="chip action" data-ask="Who have I met?">Who have I met?</button>
+          <button class="chip action" data-ask="Where have I been?">Where have I been?</button>
+          <button class="chip action" data-ask="What are my most recent memories?">Most recent memories</button>
+        </div>
+        <form id="askForm" class="askbar">
+          <input type="text" id="askInput" placeholder="Where did I meet Sarah?" autocomplete="off" aria-label="Ask a question">
+          <button class="btn primary" type="submit" aria-label="Send">Ask</button>
+        </form>
+      </section>
+
+      <!-- 9. Settings -->
+      <section class="view" id="view-settings" hidden>
+        <div class="card-box profile-box">
+          <div class="avatar" id="setAvatar">A</div>
+          <div><b id="setName">–</b><br><span class="muted" id="setEmail">–</span></div>
+        </div>
+
+        <h3 class="sec">App</h3>
+        <div class="list">
+          <button class="list-item" id="setInstall" hidden><span>📲 Install MemoriMap</span><span class="muted">›</span></button>
+          <div class="list-item static"><span>☁️ Cloud sync &amp; real AI</span><span class="badge">Coming soon</span></div>
+          <div class="list-item static"><span>Storage</span><span class="muted" id="setStorage">–</span></div>
+        </div>
+
+        <h3 class="sec">Your data</h3>
+        <div class="list">
+          <button class="list-item" id="setExport"><span>⬇️ Export my memories (JSON)</span><span class="muted">›</span></button>
+          <button class="list-item danger" id="setDeleteMem"><span>🗑️ Delete all my memories</span><span class="muted">›</span></button>
+        </div>
+
+        <h3 class="sec">Account</h3>
+        <div class="list">
+          <button class="list-item" id="setLogout"><span>Log out</span><span class="muted">›</span></button>
+          <button class="list-item danger" id="setDeleteAcc"><span>Delete my account</span><span class="muted">›</span></button>
+        </div>
+
+        <p class="note">MemoriMap v0.1 – Stage 1 (private mode). Your data never leaves this device. Photos are resized to save space.</p>
+      </section>
+
+    </main>
+
+    <nav class="bottomnav" aria-label="Main navigation">
+      <button data-go="home" class="active"><i>🏠</i><span>Home</span></button>
+      <button data-go="memories"><i>📚</i><span>Memories</span></button>
+      <button data-go="add" class="fab" aria-label="Add memory"><i>＋</i></button>
+      <button data-go="map"><i>🗺️</i><span>Map</span></button>
+      <button data-go="assistant"><i>✨</i><span>Ask AI</span></button>
+    </nav>
+  </div>
+
+  <!-- Memory detail bottom sheet -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Memory details">
+      <div class="sheet-handle"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
